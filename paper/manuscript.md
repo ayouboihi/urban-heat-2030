@@ -1,24 +1,24 @@
 # Urban heat in Germany's 78 large cities: a 100 m surface heat island model validated on unseen cities, and heat risk around 2030
 
-**Author:** Ayoub Oihi
-**Target journal:** Urban Climate (alternatives: Sustainable Cities and Society, Landscape and Urban Planning, Remote Sensing of Environment)
-**Status:** draft v0.1 — all numbers from `outputs/` (city_suhi.csv, cv_compare*.csv, shap_importance.csv, val_uhimap_*.csv, cmip6_city_summary.csv, city_2030.csv).
+**Ayoub Oihi**
 
----
+Independent researcher, Schwetzingen, Germany
+
+Corresponding author: Ayoub Oihi, ayouboihi9@gmail.com
 
 ## Abstract
 
-Heat is the deadliest weather hazard in Germany, and it is strongest in cities, where most people live. Heat-risk maps at street-block scale exist for single cities, but not in one consistent form for the whole urban population. We map the summer daytime surface urban heat island (SUHI) at 100 m for all 78 German cities with at least 100,000 inhabitants (26.2 million people, 32 % of the population) from 3,813 Landsat 8/9 scenes (June–August 2013–2025). SUHI is measured against green cropland and grassland outside each city and corrected for elevation scene by scene; a simpler reference based on any vegetated land around the city produced a city ranking that was driven by forest cover (Spearman 0.26 with the final ranking). The population-weighted SUHI ranged from 2.6 K (Heidelberg) to 6.0 K (Hamm), and 10.1 million residents live in cells more than 5 K warmer than their surroundings. City SUHI was larger in cities with fewer hot days (Spearman −0.45), consistent with the stronger daytime heat islands of humid climates. A gradient-boosted tree model (XGBoost) and a U-Net trained on 29 land-cover, built-form, terrain and city-climate predictors reproduced SUHI in cities they had never seen (leave-city-out R² 0.893 and 0.888); their mean was best (R² 0.899, RMSE 1.21 K; median city R² 0.90). Built-up share within 300 m and tree cover dominated the SHAP importance. The SUHI map agreed with the DWD UHI-MAP air-temperature heat island at 1 km (Spearman 0.64). For 2026–2035, ten bias-corrected CMIP6 models project +1.8 hot days per year (median city, SSP2-4.5; up to +3.9) on top of today's 13.1, whereas the observed 2019–2023 land-cover trend adds only +0.015 K to the population-weighted SUHI. Climate, not urban growth, therefore drives the change in heat risk by 2030, although the ten models disagree on its size (−5 % to +31 % change in risk for the median city); the group of highest-risk cities is the same under all models and robust to the index weights. Adding 10 percentage points of tree canopy to the hottest fifth of each city's populated cells (8,400 ha) would lower the number of residents in cells above 5 K from 10.2 to 9.1 million. Code, data and an interactive map for all 78 cities are openly available.
+Heat is Germany's deadliest weather hazard and is strongest in cities. We mapped the summer daytime surface urban heat island (SUHI) at 100 m for all 78 German cities with at least 100,000 inhabitants (26.2 million people) from 3,813 Landsat 8/9 scenes (2013–2025), against green cropland and grassland outside each city, with a per-scene elevation correction. Population-weighted SUHI ranged from 2.6 K to 6.0 K, and 10.1 million residents live in cells more than 5 K warmer than their surroundings. City SUHI was larger where hot days are fewer (Spearman −0.45), consistent with stronger daytime heat islands in humid climates. XGBoost and a U-Net trained on 29 land-cover, built-form, terrain and city-climate predictors reproduced SUHI in cities they had never seen; their mean reached a leave-city-out R² of 0.90 (RMSE 1.21 K). The map agreed with the German Weather Service air-temperature heat-island map at 1 km (Spearman 0.64). For 2026–2035, ten bias-corrected CMIP6 models add a median of 1.8 hot days per year (SSP2-4.5; up to 3.9), whereas the observed land-cover trend changes SUHI by only +0.015 K. Regional warming, not urban growth, thus drives the near-term change in heat risk, though its size is uncertain (−5 % to +31 % for the median city across models). The highest-risk cities are robust to the choice of climate model and index weights. Adding 10 percentage points of tree canopy to the hottest fifth of populated cells would reduce the residents above 5 K from 10.2 to 9.1 million.
 
-**Keywords:** surface urban heat island; Landsat; heat risk; leave-city-out validation; XGBoost; U-Net; CMIP6; urban greening; Germany
+**Keywords:** Urban heat island; Land surface temperature; Heat risk; Machine learning; Spatial cross-validation; CMIP6; Urban greening
 
 ---
 
 ## 1. Introduction
 
-Heat waves are the weather hazard with the highest death toll in Europe. The summer of 2022 alone caused an estimated 61,000 heat-related deaths in Europe, about 8,000 of them in Germany (Ballester et al., 2023), In the 15 largest German cities, rising life expectancy has so far masked a growing share of heat-related deaths that is attributable to climate change (Huber et al., 2025). Cities add their own heat to regional heat waves: sealed surfaces, buildings and the lack of vegetation and water make urban surfaces several kelvin warmer than their surroundings during the day (Oke, 1982; Peng et al., 2012). Older residents are most at risk (Gasparrini et al., 2015), and Germany's population is ageing.
+Heat waves are the weather hazard with the highest death toll in Europe. The summer of 2022 alone caused an estimated 61,000 heat-related deaths in Europe, about 8,000 of them in Germany (Ballester et al., 2023). In the 15 largest German cities, rising life expectancy has so far masked a growing share of heat-related deaths that is attributable to climate change (Huber et al., 2025). Cities add their own heat to regional heat waves: sealed surfaces, buildings and the lack of vegetation and water make urban surfaces several kelvin warmer than their surroundings during the day (Oke, 1982; Peng et al., 2012). Older residents are most at risk (Gasparrini et al., 2015), and Germany's population is ageing.
 
-Urban heat has been mapped in many ways. Satellite land-surface temperature (LST) gives a spatially complete picture of the surface urban heat island (SUHI) and has been used to compare hundreds of cities worldwide (Peng et al., 2012; Clinton & Gong, 2013; Chakraborty & Lee, 2019) and in Europe (Schwarz et al., 2011; Schwaab et al., 2021), typically at 1 km (MODIS). At the street-block scale that matters for planning, heat-risk maps that combine hazard, exposure and sensitivity exist for single German cities or small groups of cities (e.g., Rupp et al., 2026; Statistisches Bundesamt, 2026), usually static and built with city-specific data. The German Weather Service publishes a national 1 km air-temperature heat island map (DWD UHI-MAP), derived from land cover, without population or a future dimension.
+Urban heat has been mapped in many ways. Satellite land-surface temperature (LST) gives a spatially complete picture of the surface urban heat island (SUHI) and has been used to compare hundreds of cities worldwide (Peng et al., 2012; Clinton and Gong, 2013; Chakraborty and Lee, 2019) and in Europe (Schwarz et al., 2011; Schwaab et al., 2021), typically at 1 km (MODIS). At the street-block scale that matters for planning, heat-risk maps that combine hazard, exposure and sensitivity exist for single German cities or small groups of cities (e.g., Flemming, 2026; Rupp et al., 2026), usually static and built with city-specific data. The German Weather Service (DWD) publishes a national 1 km air-temperature heat island map (UHI-MAP), derived from land cover, without population or a future dimension.
 
 Three things are missing. First, a consistent 100 m map for the whole large-city population, measured in the same way everywhere. Second, evidence that a statistical model of urban heat transfers to cities it was not trained on — a precondition for using it in scenarios or in cities without their own data. Random cross-validation of spatial data inflates skill (Roberts et al., 2017; Ploton et al., 2020), and city-level transfer is rarely tested. Third, an assessment of how much of the near-term change in heat risk comes from urban development and how much from regional warming, and how much greening could offset.
 
@@ -56,8 +56,8 @@ A city's mean SUHI depends on how much forest or farmland lies within its limits
 
 ### 3.2 Predictors
 
-Twenty-nine predictors per cell (Table S1):
-- land-cover shares from WorldCover (tree, grass, crop, built, water, bare) and their 300 m and 1 km means;
+Twenty-nine predictors per cell (Supplementary Table S1):
+- land-cover shares from WorldCover (tree, grass, crop, built, water, bare) and 300 m and 1 km means of tree, grass, built-up and water;
 - built and tree share from Esri LULC 2023;
 - GHSL built surface, built volume and building height, plus 1 km means of surface and volume;
 - elevation relative to the city median, slope, distance to water and to green areas ≥ 10 ha;
@@ -67,7 +67,7 @@ The context variables let the model learn why the same urban form produces a lar
 
 ### 3.3 Models and validation
 
-- **XGBoost** (Chen & Guestrin, 2016): 800 trees, learning rate 0.05, depth 8, row and column subsampling 0.8; trained on 15,000 cells inside and 3,000 in the ring of each training city. Drivers are described with SHAP (Lundberg & Lee, 2017). A ridge regression on the same predictors is the linear baseline.
+- **XGBoost** (Chen and Guestrin, 2016): 800 trees, learning rate 0.05, depth 8, row and column subsampling 0.8; trained on 15,000 cells inside and 3,000 in the ring of each training city. Drivers are described with SHAP (Lundberg and Lee, 2017). A ridge regression on the same predictors is the linear baseline.
 - **U-Net** (Ronneberger et al., 2015): four levels (24–192 channels), input of the standardised predictors plus a validity mask, trained on random 64 × 64 patches (6.4 km) with flips and a masked mean-squared error; early stopping on six of the training cities. The U-Net sees the spatial context of each cell, the tree model only through the neighbourhood means.
 - **Validation:** all models use the same leave-city-out design — six folds of 13 cities, the test cities never seen in training, normalisation or early stopping. We report pooled R², RMSE and the R² within each city, and use the mean of XGBoost and U-Net as the final model.
 - **External check:** UHI-MAP was compared with SUHI on 1 km blocks inside the cities that are at least half covered.
@@ -98,6 +98,8 @@ The mean daytime SUHI in summer was 5.8 K at built-up cells and 4.5 K weighted b
 
 City SUHI was *larger* where the regional climate is cooler and wetter: Spearman −0.45 with hot days and −0.43 with summer days (population-weighted SUHI; −0.59 and −0.58 at built-up cells), and +0.30 with latitude. City size and built-up share were not related to it (|ρ| < 0.05). This agrees with the global finding that daytime SUHI scales with the efficiency of convection over vegetated land, which is larger in humid climates (Manoli et al., 2019): in a dry, hot summer the rural reference also heats up, and the urban–rural contrast shrinks.
 
+![**Fig. 1.** Mean summer daytime surface urban heat island (SUHI, 2013–2025) at 100 m in the six largest of the 78 cities. SUHI is land surface temperature minus that of green cropland and grassland outside the city, corrected for elevation. Grey: outside the city boundary or no clear observations.](submission/figures/fig1_suhi_cities.png){width=16cm}
+
 ### 4.2 Transfer to unseen cities
 
 Both learned models reproduced the heat island of cities they had never seen (Table 1, Fig. 2).
@@ -113,13 +115,17 @@ Both learned models reproduced the heat island of cities they had never seen (Ta
 
 The linear baseline already explained 87 % of the variance: most of the heat island follows the land-cover mix. The learned models reduced the error by 10 %, and their mean was the best model in 53 of 78 cities. The two models fail in different places: the U-Net was much better in Ludwigshafen (0.75 vs 0.59) and Regensburg (0.80 vs 0.61), cities with large industrial sites or unusual morphology, where seeing the spatial context helps. Seven cities had an ensemble R² below 0.8 (lowest: Ludwigshafen 0.69, Jena 0.70, Erfurt 0.71). The city context variables raised the pooled R² of XGBoost from 0.876 to 0.893 and the correlation between observed and predicted city means from −0.06 to 0.43; without them the model reproduces the pattern within a city but not the differences between cities.
 
+![**Fig. 2.** Leave-city-out skill for each of the 78 cities: R² within the city for XGBoost, the U-Net and their mean. Every city was predicted by models that had not seen it in training, normalisation or early stopping.](submission/figures/fig2_cv_cities.png){width=16cm}
+
 ### 4.3 Drivers
 
-Built-up share within 300 m was by far the most important predictor (mean |SHAP| 1.31 K), followed by tree cover (Esri LULC, 0.66 K; WorldCover within 300 m, 0.45 K), built surface (0.35 K) and the city's hot days (0.25 K). The neighbourhood scale (300 m) mattered more than the cell itself, consistent with the horizontal mixing of heat between neighbouring blocks.
+Built-up share within 300 m was by far the most important predictor (mean |SHAP| 1.31 K), followed by tree cover (Esri LULC, 0.66 K; WorldCover within 300 m, 0.45 K), built surface (0.35 K) and the city's hot days (0.25 K; Supplementary Fig. S1). The neighbourhood scale (300 m) mattered more than the cell itself, consistent with the horizontal mixing of heat between neighbouring blocks.
 
 ### 4.4 Agreement with the DWD air-temperature heat island
 
 At 1 km, SUHI correlated with the UHI-MAP daily-maximum air-temperature heat island with Spearman ρ = 0.64 (13,417 blocks; median within-city ρ 0.65; between cities 0.51; Fig. 3), and with the additional tropical nights with ρ = 0.56. The air-temperature heat island is about seven times smaller than the surface one (city median 0.7 K vs 4.5 K), as expected for daytime surface versus near-surface air temperature. Both products depend on land cover, so the agreement supports the spatial pattern but is not a fully independent test.
+
+![**Fig. 3.** SUHI against the DWD UHI-MAP daily-maximum air-temperature heat island (2013–2024) on 1 km blocks inside the cities (n = 13,417; Spearman ρ = 0.64).](submission/figures/fig3_validation_uhimap.png){width=16cm}
 
 ### 4.5 Heat risk around 2030
 
@@ -129,7 +135,11 @@ Land-cover change adds almost nothing. The GHSL built-up projection to 2030 chan
 
 Targeted canopy helps locally, but cannot offset the climate signal. Adding 10 percentage points of tree canopy to the hottest fifth of populated cells (8,369 ha in total, about 107 ha per city) lowers the population-weighted SUHI by 0.17 K on average (city range −0.11 to −0.20 K) and the treated cells themselves by 0.4 K (population-weighted), and reduces the residents above 5 K to 9.13 million (−1.0 million). The effect was negative in every city. Because the heat-risk index weights surface heat and hot days equally, the city-level index falls by only 1.1 % (0.5–2.2 %) with greening, while the climate change raises it by 8.6 % (median; 3.3–16.6 %) under SSP2-4.5 and 11.1 % under SSP5-8.5.
 
-The ranking is stable. The 2030 heat-risk ranking correlates with today's at Spearman 0.99; the cities with the highest risk remain Mannheim, Ludwigshafen, Jena, Karlsruhe, Halle (Saale), Magdeburg, Dresden and Nürnberg (Fig. 5). Changing the city hot days as a model predictor (the context variable) changed SUHI with an inconsistent sign (mean −0.17 K, SD 0.27 K); because this is a space-for-time relation between cities rather than a physical response, we report it only as a sensitivity and keep SUHI fixed under climate change in the index.
+The ranking is stable. The 2030 heat-risk ranking correlates with today's at Spearman 0.99; the cities with the highest risk remain Mannheim, Ludwigshafen, Jena, Karlsruhe, Halle (Saale), Magdeburg, Dresden and Nürnberg (Fig. 5; all cities in Supplementary Table S2). Changing the city hot days as a model predictor (the context variable) changed SUHI with an inconsistent sign (mean −0.17 K, SD 0.27 K); because this is a space-for-time relation between cities rather than a physical response, we report it only as a sensitivity and keep SUHI fixed under climate change in the index.
+
+![**Fig. 4.** Mannheim, the city with the highest heat risk: SUHI today (left), change by 2030 from the observed 2019–2023 land-cover trend (middle), and effect of adding 10 percentage points of tree canopy to the hottest fifth of populated cells (right).](submission/figures/fig4_change_mannheim.png){width=16cm}
+
+![**Fig. 5.** The 25 cities with the highest heat risk in 2030. Left: annual hot days (Tmax ≥ 30 °C) observed 2013–2025 and projected for 2026–2035 (ensemble median of ten CMIP6 models, delta method). Right: population-weighted heat-risk index today, in 2030 under SSP2-4.5, and in 2030 with additional tree canopy.](submission/figures/fig5_cities_2030.png){width=16cm}
 
 ### 4.6 Uncertainty and sensitivity
 
@@ -137,15 +147,17 @@ The climate models disagree strongly on the size of the change by 2030 (Fig. 6, 
 
 The ranking is also robust to the design of the index as long as hot days are part of the hazard (Fig. 6, right). With a SUHI weight between 0 and 0.7 the ranking correlates with the main index at ρ = 0.90–0.99, and 8–10 of the top ten cities stay the same. A hazard based on SUHI alone gives an unrelated ranking (ρ = −0.06; top five Rostock, Halle, Chemnitz, Magdeburg, Braunschweig), because city SUHI is larger where there are fewer hot days (Section 4.1). Removing the age term or using linear population exposure keeps the overall ranking (ρ = 0.91) but changes half of the top ten: without age, younger cities such as Offenbach and Frankfurt move up; with linear exposure, Berlin enters the top five. Between cities, the index is therefore mainly a ranking of regional heat and of the age of the population; within a city, the SUHI map decides where the risk is concentrated.
 
+![**Fig. 6.** Uncertainty and sensitivity of the 2030 heat-risk index. Left: change in the index of the 25 highest-risk cities with the hot-days change of each of the ten CMIP6 models (dot: median, bar: 10th–90th percentile; label: number of models placing the city in the top ten). Right: rank correlation of alternative index designs with the main index and overlap of the top ten cities.](submission/figures/fig6_robustness.png){width=16cm}
+
 ## 5. Discussion
 
 **A consistent map is a prerequisite for comparison.** Our first, conventional reference ranked cities mostly by the forest around them. Heat-island rankings of cities, and the policy attention they attract, therefore depend on choices that are rarely reported. Using a green agricultural reference, an elevation correction per scene and a population-weighted city metric produced a ranking that is related to climate in the way physical theory predicts.
 
-**Machine learning transfers between cities.** With 78 cities and grouped validation, we show that a model trained on other cities reproduces a city's heat island with a median R² of 0.90. This makes such models usable for scenario analysis and for smaller cities without dedicated campaigns. The U-Net did not beat the tree model on average but failed in different cities, and the mean of both was the most robust — the same pattern we found for forest-loss forecasting (Oihi, 2026).
+**Machine learning transfers between cities.** With 78 cities and grouped validation, we showed that a model trained on other cities reproduces a city's heat island with a median R² of 0.90. This makes such models usable for scenario analysis and for smaller cities without dedicated campaigns. The U-Net did not beat the tree model on average but failed in different cities, and the mean of both was the most robust — the same pattern the author found for forest-loss forecasting (Oihi, 2026).
 
 **Climate, not urban growth, drives near-term change.** German cities are growing slowly and mostly inwards; both GHSL and the observed LULC trend imply very small changes in the surface heat island by 2030. Over the same period, regional warming adds several hot days per year. Planning that focuses only on new development misses most of the change in heat exposure; the existing city must be adapted.
 
-**Greening helps where it is targeted.** Adding canopy where it is hottest lowered the heat island locally by up to about 1 K and reduced the number of residents in the hottest cells by about one million. This is consistent with European estimates of the cooling effect of urban trees (Schwaab et al., 2021; Marando et al., 2022) and with health-impact studies that link more tree cover to fewer heat deaths (Iungman et al., 2023). Where the hottest cells have no unbuilt land, canopy must replace sealed surface — the most difficult measure in practice.
+**Greening helps where it is targeted.** Adding canopy where it is hottest lowered the heat island of the treated cells by 0.4 K on average and by more than 0.8 K in 5 % of them, and reduced the number of residents in the hottest cells by about one million. This is consistent with European estimates of the cooling effect of urban trees (Schwaab et al., 2021; Marando et al., 2022) and with health-impact studies that link more tree cover to fewer heat deaths (Iungman et al., 2023). Where the hottest cells have no unbuilt land, canopy must replace sealed surface — the most difficult measure in practice.
 
 **Limitations.**
 - **Surface, not air, temperature, and daytime only.** Landsat passes at about 10:30 local time; night-time heat, which matters most for health, is not observed. The UHI-MAP comparison shows that the patterns are related but not identical.
@@ -158,32 +170,70 @@ The ranking is also robust to the design of the index as long as hot days are pa
 
 We provide the first consistent 100 m map of the summer daytime surface heat island and heat risk for all 78 large German cities, with a model that transfers to unseen cities (R² 0.90) and a 2030 scenario. About 10 million residents live in places more than 5 K warmer than the green land around their city. By 2030, regional warming rather than urban growth drives the change in heat risk, and targeted tree canopy can offset part of it. The maps, code and an interactive viewer are openly available to support local heat-action planning.
 
-## Data and code availability
+## CRediT authorship contribution statement
 
-Code (MIT licence) and the city-level results: https://github.com/ayouboihi/urban-heat-2030. Interactive map: https://ayouboihi.github.io/urban-heat-2030/. All input data are open (see Section 2); Landsat, WorldCover, Esri LULC, Copernicus DEM and NEX-GDDP-CMIP6 were streamed from Microsoft Planetary Computer.
+**Ayoub Oihi:** Conceptualization, Methodology, Software, Validation, Formal analysis, Investigation, Data curation, Writing – original draft, Writing – review & editing, Visualization.
+
+## Declaration of competing interest
+
+The author declares that he has no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+## Funding
+
+This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
+
+## Data availability
+
+Code (MIT licence), city-level results, per-city scenario tables and the 300 dpi figures are available at https://github.com/ayouboihi/urban-heat-2030; an interactive map of all 78 cities is at https://ayouboihi.github.io/urban-heat-2030/. All input data are openly available from the providers listed in Section 2; Landsat, ESA WorldCover, Esri LULC, Copernicus DEM and NEX-GDDP-CMIP6 were accessed through Microsoft Planetary Computer. The repository will be archived with a DOI on Zenodo on acceptance.
+
+## Declaration of generative AI and AI-assisted technologies in the manuscript preparation process
+
+During the preparation of this work the author used Claude (Anthropic) to assist with writing and debugging the analysis code and with drafting and editing the manuscript text. After using this tool, the author reviewed and edited the content as needed and takes full responsibility for the content of the published article.
 
 ## References
 
-- Ballester, J., et al. (2023). Heat-related mortality in Europe during the summer of 2022. *Nature Medicine*, 29, 1857–1866.
-- Chakraborty, T., & Lee, X. (2019). A simplified urban-extent algorithm to characterize surface urban heat islands on a global scale and examine vegetation control on their spatiotemporal variability. *International Journal of Applied Earth Observation and Geoinformation*, 74, 269–280.
-- Chen, T., & Guestrin, C. (2016). XGBoost: A scalable tree boosting system. *Proceedings of the 22nd ACM SIGKDD*, 785–794.
-- Clinton, N., & Gong, P. (2013). MODIS detected surface urban heat islands and sinks: Global locations and controls. *Remote Sensing of Environment*, 134, 294–304.
-- Gasparrini, A., et al. (2015). Mortality risk attributable to high and low ambient temperature: a multicountry observational study. *The Lancet*, 386, 369–375.
-- Huber, V., et al. (2025). Improvements in life expectancy mask rising trends in heat-related excess mortality attributable to climate change. *Nature Communications*, 16, 11632. https://doi.org/10.1038/s41467-025-66681-0
-- Iungman, T., et al. (2023). Cooling cities through urban green infrastructure: a health impact assessment of European cities. *The Lancet*, 401, 577–589.
-- Karra, K., et al. (2021). Global land use/land cover with Sentinel 2 and deep learning. *IEEE IGARSS 2021*, 4704–4707.
-- Lundberg, S. M., & Lee, S.-I. (2017). A unified approach to interpreting model predictions. *Advances in Neural Information Processing Systems*, 30.
-- Manoli, G., et al. (2019). Magnitude of urban heat islands largely explained by climate and population. *Nature*, 573, 55–60.
-- Marando, F., et al. (2022). Urban heat island mitigation by green infrastructure in European Functional Urban Areas. *Sustainable Cities and Society*, 77, 103564.
-- Oihi, A. (2026). Where will Germany's forest die next year? A national one-year-ahead forecast of forest canopy loss. Preprint, https://github.com/ayouboihi/forest-risk-germany.
-- Oke, T. R. (1982). The energetic basis of the urban heat island. *Quarterly Journal of the Royal Meteorological Society*, 108, 1–24.
-- Peng, S., et al. (2012). Surface urban heat island across 419 global big cities. *Environmental Science & Technology*, 46, 696–703.
-- Ploton, P., et al. (2020). Spatial validation reveals poor predictive performance of large-scale ecological mapping models. *Nature Communications*, 11, 4540.
-- Roberts, D. R., et al. (2017). Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure. *Ecography*, 40, 913–929.
-- Ronneberger, O., Fischer, P., & Brox, T. (2015). U-Net: Convolutional networks for biomedical image segmentation. *MICCAI 2015*, 234–241.
-- Rupp, S., Leichtle, T., Beck, C., & Hiete, M. (2026). Where heat adaptation is needed most – An open-source approach to developing a transferable heat risk index for urban planning. *Urban Climate*, 65, 102769. https://doi.org/10.1016/j.uclim.2025.102769
-- Schwaab, J., et al. (2021). The role of urban trees in reducing land surface temperatures in European cities. *Nature Communications*, 12, 6763.
-- Schwarz, N., Lautenbach, S., & Seppelt, R. (2011). Exploring indicators for quantifying surface urban heat islands of European cities with MODIS land surface temperatures. *Remote Sensing of Environment*, 115, 3175–3186.
-- Statistisches Bundesamt (2026). Sozialräumliche Ungleichheit der Hitzebelastung: Risikokartierung für Tübingen. *WISTA – Wirtschaft und Statistik*, 2/2026.
-- Thrasher, B., et al. (2022). NASA Global Daily Downscaled Projections, CMIP6. *Scientific Data*, 9, 262.
-- Zanaga, D., et al. (2022). ESA WorldCover 10 m 2021 v200. Zenodo.
+Ballester, J., Quijal-Zamorano, M., Méndez Turrubiates, R.F., Pegenaute, F., Herrmann, F.R., Robine, J.M., Basagaña, X., Tonne, C., Antó, J.M., Achebak, H., 2023. Heat-related mortality in Europe during the summer of 2022. Nat. Med. 29, 1857–1866. https://doi.org/10.1038/s41591-023-02419-z.
+
+Chakraborty, T., Lee, X., 2019. A simplified urban-extent algorithm to characterize surface urban heat islands on a global scale and examine vegetation control on their spatiotemporal variability. Int. J. Appl. Earth Obs. Geoinf. 74, 269–280. https://doi.org/10.1016/j.jag.2018.09.015.
+
+Chen, T., Guestrin, C., 2016. XGBoost, in: Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining. ACM, New York, pp. 785–794. https://doi.org/10.1145/2939672.2939785.
+
+Clinton, N., Gong, P., 2013. MODIS detected surface urban heat islands and sinks: Global locations and controls. Remote Sens. Environ. 134, 294–304. https://doi.org/10.1016/j.rse.2013.03.008.
+
+Flemming, L., 2026. Sozialräumliche Ungleichheit der Hitzebelastung in Tübingen – Risikokartierung als Grundlage kommunaler Anpassungsstrategien. WISTA – Wirtsch. Stat. 78 (2), 78–90.
+
+Gasparrini, A., Guo, Y., Hashizume, M., Lavigne, E., Zanobetti, A., Schwartz, J., Tobias, A., Tong, S., Rocklöv, J., Forsberg, B., Leone, M., De Sario, M., Bell, M.L., Guo, Y.L., Wu, C., Kan, H., Yi, S., de Sousa Zanotti Stagliorio Coelho, M., Saldiva, P.H.N., Honda, Y., Kim, H., Armstrong, B., 2015. Mortality risk attributable to high and low ambient temperature: a multicountry observational study. Lancet 386, 369–375. https://doi.org/10.1016/S0140-6736(14)62114-0.
+
+Huber, V., Breitner-Busch, S., Feldbusch, H., Frieler, K., He, C., Matthies-Wiesler, F., Mengel, M., Zhang, S., Peters, A., Schneider, A., 2025. Improvements in life expectancy mask rising trends in heat-related excess mortality attributable to climate change. Nat. Commun. 16, 11632. https://doi.org/10.1038/s41467-025-66681-0.
+
+Iungman, T., Cirach, M., Marando, F., Pereira Barboza, E., Khomenko, S., Masselot, P., Quijal-Zamorano, M., Mueller, N., Gasparrini, A., Urquiza, J., Heris, M., Thondoo, M., Nieuwenhuijsen, M., 2023. Cooling cities through urban green infrastructure: a health impact assessment of European cities. Lancet 401, 577–589. https://doi.org/10.1016/S0140-6736(22)02585-5.
+
+Karra, K., Kontgis, C., Statman-Weil, Z., Mazzariello, J.C., Mathis, M., Brumby, S.P., 2021. Global land use / land cover with Sentinel 2 and deep learning, in: 2021 IEEE International Geoscience and Remote Sensing Symposium IGARSS. IEEE, pp. 4704–4707. https://doi.org/10.1109/IGARSS47720.2021.9553499.
+
+Lundberg, S.M., Lee, S.-I., 2017. A unified approach to interpreting model predictions, in: Advances in Neural Information Processing Systems 30. Curran Associates, pp. 4765–4774.
+
+Manoli, G., Fatichi, S., Schläpfer, M., Yu, K., Crowther, T.W., Meili, N., Burlando, P., Katul, G.G., Bou-Zeid, E., 2019. Magnitude of urban heat islands largely explained by climate and population. Nature 573, 55–60. https://doi.org/10.1038/s41586-019-1512-9.
+
+Marando, F., Heris, M.P., Zulian, G., Udías, A., Mentaschi, L., Chrysoulakis, N., Parastatidis, D., Maes, J., 2022. Urban heat island mitigation by green infrastructure in European Functional Urban Areas. Sustain. Cities Soc. 77, 103564. https://doi.org/10.1016/j.scs.2021.103564.
+
+Oihi, A., 2026. forest-risk-germany: National one-year-ahead forecast of forest canopy loss in Germany [software]. GitHub. https://github.com/ayouboihi/forest-risk-germany (accessed 17 December 2026).
+
+Oke, T.R., 1982. The energetic basis of the urban heat island. Q. J. R. Meteorol. Soc. 108, 1–24. https://doi.org/10.1002/qj.49710845502.
+
+Peng, S., Piao, S., Ciais, P., Friedlingstein, P., Ottle, C., Bréon, F., Nan, H., Zhou, L., Myneni, R.B., 2012. Surface Urban Heat Island Across 419 Global Big Cities. Environ. Sci. Technol. 46, 696–703. https://doi.org/10.1021/es2030438.
+
+Ploton, P., Mortier, F., Réjou-Méchain, M., Barbier, N., Picard, N., Rossi, V., Dormann, C., Cornu, G., Viennois, G., Bayol, N., Lyapustin, A., Gourlet-Fleury, S., Pélissier, R., 2020. Spatial validation reveals poor predictive performance of large-scale ecological mapping models. Nat. Commun. 11, 4540. https://doi.org/10.1038/s41467-020-18321-y.
+
+Roberts, D.R., Bahn, V., Ciuti, S., Boyce, M.S., Elith, J., Guillera‐Arroita, G., Hauenstein, S., Lahoz‐Monfort, J.J., Schröder, B., Thuiller, W., Warton, D.I., Wintle, B.A., Hartig, F., Dormann, C.F., 2017. Cross‐validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure. Ecography 40, 913–929. https://doi.org/10.1111/ecog.02881.
+
+Ronneberger, O., Fischer, P., Brox, T., 2015. U-Net: Convolutional Networks for Biomedical Image Segmentation, in: Medical Image Computing and Computer-Assisted Intervention – MICCAI 2015, Lecture Notes in Computer Science, vol. 9351. Springer, Cham, pp. 234–241. https://doi.org/10.1007/978-3-319-24574-4_28.
+
+Rupp, S., Leichtle, T., Beck, C., Hiete, M., 2026. Where heat adaptation is needed most - An open-source approach to developing a transferable heat risk index for urban planning. Urban Clim. 65, 102769. https://doi.org/10.1016/j.uclim.2025.102769.
+
+Schwaab, J., Meier, R., Mussetti, G., Seneviratne, S., Bürgi, C., Davin, E.L., 2021. The role of urban trees in reducing land surface temperatures in European cities. Nat. Commun. 12, 6763. https://doi.org/10.1038/s41467-021-26768-w.
+
+Schwarz, N., Lautenbach, S., Seppelt, R., 2011. Exploring indicators for quantifying surface urban heat islands of European cities with MODIS land surface temperatures. Remote Sens. Environ. 115, 3175–3186. https://doi.org/10.1016/j.rse.2011.07.003.
+
+Thrasher, B., Wang, W., Michaelis, A., Melton, F., Lee, T., Nemani, R., 2022. NASA Global Daily Downscaled Projections, CMIP6. Sci. Data 9, 262. https://doi.org/10.1038/s41597-022-01393-4.
+
+[dataset] Zanaga, D., Van De Kerchove, R., Daems, D., De Keersmaecker, W., Brockmann, C., Kirches, G., Wevers, J., Cartus, O., Santoro, M., Fritz, S., Lesiv, M., Herold, M., Tsendbazar, N., Xu, P., Ramoino, F., Arino, O., 2022. ESA WorldCover 10 m 2021 v200. Zenodo. https://doi.org/10.5281/zenodo.7254221.

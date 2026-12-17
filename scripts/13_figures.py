@@ -2,7 +2,7 @@
 gray midpoint for change, categorical slots in fixed order (dataviz reference palette).
 Output: outputs/fig*.png
 """
-import sys
+import os, sys
 from pathlib import Path
 
 import matplotlib
@@ -24,6 +24,9 @@ HEAT.set_bad("#f4f4f4"); DIV.set_bad("#f4f4f4")
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9, "text.color": INK, "axes.labelcolor": INK2,
                      "xtick.color": INK2, "ytick.color": INK2, "axes.edgecolor": AXIS, "axes.spines.top": False,
                      "axes.spines.right": False, "figure.dpi": 150, "savefig.bbox": "tight"})
+# FIG_DPI / FIG_OUT: high-resolution copies for journal submission without touching outputs/
+FIG = Path(os.environ.get("FIG_OUT", C.OUT)); FIG.mkdir(parents=True, exist_ok=True)
+plt.rcParams["savefig.dpi"] = int(os.environ.get("FIG_DPI", 150))
 CITIES = {"11000000": "Berlin", "02000000": "Hamburg", "09162000": "München",
           "05315000": "Köln", "06412000": "Frankfurt am Main", "08111000": "Stuttgart"}
 
@@ -60,7 +63,7 @@ def fig_suhi():
     cb = fig.colorbar(im, ax=axs, shrink=.6, pad=.02, extend="both")
     cb.set_label("Summer surface heat island 2013–2025 (K)", color=INK2); cb.outline.set_visible(False)
     fig.suptitle("Daytime surface urban heat island, Landsat 8/9, 100 m", x=.12, ha="left", fontsize=11)
-    fig.savefig(C.OUT / "fig1_suhi_cities.png"); plt.close(fig)
+    fig.savefig(FIG / "fig1_suhi_cities.png"); plt.close(fig)
 
 
 def fig_cv():
@@ -77,7 +80,7 @@ def fig_cv():
     ax.set_xlabel("R² in the held-out city (leave-city-out, 6 folds)")
     ax.legend(loc="upper left", frameon=False, fontsize=8)
     ax.set_title("Prediction skill in cities the model never saw", loc="left", fontsize=11)
-    fig.savefig(C.OUT / "fig2_cv_cities.png"); plt.close(fig)
+    fig.savefig(FIG / "fig2_cv_cities.png"); plt.close(fig)
 
 
 def fig_validation():
@@ -91,7 +94,7 @@ def fig_validation():
     ax.set_xlabel("Landsat surface heat island (K)"); ax.set_ylabel("DWD UHI-MAP daily-max air UHI (K)")
     cb = fig.colorbar(hb, ax=ax, pad=.02); cb.set_label("cells", color=INK2); cb.outline.set_visible(False)
     ax.set_title("Check against DWD air-temperature heat island", loc="left", fontsize=10)
-    fig.savefig(C.OUT / "fig3_validation_uhimap.png"); plt.close(fig)
+    fig.savefig(FIG / "fig3_validation_uhimap.png"); plt.close(fig)
 
 
 def fig_change(ags="08222000", name="Mannheim"):
@@ -108,7 +111,7 @@ def fig_change(ags="08222000", name="Mannheim"):
     for a in axs: scalebar(a, ins.shape)
     for im, a, lab in ((im0, axs[0], "K"), (im1, axs[1:], "K change")):
         cb = fig.colorbar(im, ax=a, orientation="horizontal", shrink=.7, pad=.04); cb.outline.set_visible(False)
-    fig.savefig(C.OUT / "fig4_change_mannheim.png"); plt.close(fig)
+    fig.savefig(FIG / "fig4_change_mannheim.png"); plt.close(fig)
 
 
 def fig_cities_2030():
@@ -133,7 +136,7 @@ def fig_cities_2030():
     ax.grid(axis="x", color=GRID, lw=.6); ax.set_axisbelow(True)
     ax.set_title("Heat risk (hazard × exposure × age 65+)", loc="left", fontsize=10)
     fig.suptitle("25 cities with the highest heat risk in 2030", x=.08, ha="left", fontsize=11)
-    fig.savefig(C.OUT / "fig5_cities_2030.png"); plt.close(fig)
+    fig.savefig(FIG / "fig5_cities_2030.png"); plt.close(fig)
 
 
 def fig_robustness():
@@ -161,7 +164,7 @@ def fig_robustness():
     ax.set_yticks(y2, ri.variant, fontsize=8); ax.set_xlim(-.1, 1.45); ax.set_xticks([0, .25, .5, .75, 1])
     ax.set_xlabel("Spearman rank correlation with the main index (78 cities)")
     ax.set_title("Index-design sensitivity\n(city ranking 2030, SSP2-4.5)", loc="left", fontsize=9)
-    fig.savefig(C.OUT / "fig6_robustness.png"); plt.close(fig)
+    fig.savefig(FIG / "fig6_robustness.png"); plt.close(fig)
 
 
 if __name__ == "__main__":
