@@ -117,7 +117,7 @@ fetch("data/meta.json").then(r => r.json()).then(m => {
   $("tbl").innerHTML = m.cities.slice(0, 20).map(c =>
     `<tr data-a="${c.ags}"><td>${c.name}</td><td>${c.hot.toFixed(0)}&rarr;${c.hot245.toFixed(0)}</td><td>${c.suhi.toFixed(1)}</td><td>${(100 * c.hri245).toFixed(1)}</td></tr>`).join("");
   document.querySelectorAll("#tbl tr").forEach(tr => tr.onclick = () => select(tr.dataset.a));
-  drawLegend(); select("");
+  drawLegend(); select(location.hash.slice(1));
 });
 
 function drawLegend() {
@@ -130,7 +130,9 @@ function drawLegend() {
 
 function select(ags) {
   cur = M.cities.find(c => c.ags === ags) || null;
+  if (!cur) ags = "";
   $("city").value = ags;
+  history.replaceState(null, "", ags ? "#" + ags : location.pathname);  // shareable link to a city
   document.querySelectorAll("#tbl tr").forEach(tr => tr.classList.toggle("hl", tr.dataset.a === ags));
   if (overlay) { map.removeLayer(overlay); overlay = null; }
   Object.values(dots).forEach(d => d.setStyle({ opacity: cur ? .25 : 1, fillOpacity: cur ? .25 : .95 }));
