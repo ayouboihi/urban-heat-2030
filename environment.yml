@@ -1,0 +1,27 @@
+# Two environments were used on Windows: "geoenv" (everything except the U-Net steps) and "torchenv" (PyTorch).
+name: urbanheat
+channels: [conda-forge]
+dependencies:
+  - python=3.11
+  - numpy
+  - scipy
+  - pandas
+  - geopandas
+  - rasterio
+  - pyproj
+  - xarray
+  - rioxarray
+  - netcdf4
+  - matplotlib
+  - pillow
+  - scikit-learn
+  - xgboost
+  - shap
+  - pystac-client
+  - planetary-computer
+  - pytorch
+  - pytest
+  - h5netcdf
+  - fsspec
+  - aiohttp
+  - pyogrio

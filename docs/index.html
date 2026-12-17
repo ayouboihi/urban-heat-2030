@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Urban Heat 2030 | Heat risk in Germany's 78 large cities at 100 m</title>
+<meta name="description" content="Summer surface heat island, 2030 scenarios and heat-risk index at 100 m for all 78 German cities with at least 100,000 inhabitants: Landsat, XGBoost + U-Net, CMIP6, Zensus 2022.">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root { --bg:#0f1115; --panel:#171a21; --line:#2a2f3a; --text:#e6e8ec; --mute:#9aa3b2; --acc:#f47230; --risk:#9b82e0; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--text);
+    font:14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #map { position:absolute; inset:0 0 0 400px; background:#0f1115; }
+  #panel { position:absolute; left:0; top:0; bottom:0; width:400px; overflow-y:auto; padding:20px 20px 28px;
+    background:var(--panel); border-right:1px solid var(--line); }
+  h1 { font-size:19px; margin:0 0 6px; line-height:1.25; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.6px; color:var(--mute); margin:20px 0 8px; font-weight:600; }
+  .sub { color:var(--mute); margin:0 0 14px; font-size:13px; }
+  .seg { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:10px 0 12px; }
+  .seg button { padding:7px 6px; border-radius:8px; border:1px solid var(--line); background:transparent;
+    color:var(--text); cursor:pointer; font:inherit; font-size:12.5px; }
+  .seg button.on { background:var(--acc); border-color:var(--acc); color:#111; font-weight:600; }
+  select { width:100%; padding:7px 8px; border-radius:8px; border:1px solid var(--line); background:#1d212a; color:var(--text); font:inherit; }
+  .kpis { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:12px 0 4px; }
+  .kpi { font-size:12px; color:var(--mute); }
+  .kpi b { display:block; color:var(--text); font-size:20px; font-weight:650; }
+  .kpi i { font-style:normal; font-size:12px; color:var(--mute); }
+  .legend { display:flex; height:10px; border-radius:4px; overflow:hidden; margin:6px 0 3px; }
+  .legend span { flex:1; }
+  .ticks { display:flex; justify-content:space-between; font-size:11px; color:var(--mute); }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  td, th { padding:3px 4px; text-align:right; border-bottom:1px solid #222733; }
+  td:first-child, th:first-child { text-align:left; }
+  th { color:var(--mute); font-weight:500; }
+  tbody tr { cursor:pointer; } tbody tr:hover td { background:#1d212a; }
+  tr.hl td { color:var(--acc); font-weight:600; }
+  .note { font-size:12px; color:var(--mute); border-top:1px solid var(--line); margin-top:18px; padding-top:12px; }
+  .note a { color:var(--acc); }
+  .leaflet-popup-content-wrapper, .leaflet-popup-tip { background:#1d212a; color:var(--text); }
+  .leaflet-tooltip { background:#1d212a; color:var(--text); border:1px solid var(--line); }
+  .row { display:flex; gap:8px; align-items:center; }
+  @media (max-width: 800px) {
+    #panel { position:relative; width:auto; height:auto; bottom:auto; border-right:0; border-bottom:1px solid var(--line); }
+    #map { position:relative; inset:auto; height:70vh; }
+  }
+</style>
+</head>
+<body>
+<div id="panel">
+  <h1>Urban Heat 2030</h1>
+  <p class="sub">Summer daytime surface heat island and heat risk at 100&nbsp;m for all 78 German cities with at least 100,000 inhabitants (26 million people). Landsat 2013&ndash;2025, XGBoost + U-Net, CMIP6 hot days, Zensus 2022.</p>
+
+  <div class="kpis" id="nat"></div>
+
+  <h2>City</h2>
+  <select id="city"></select>
+  <div class="kpis" id="cityKpi"></div>
+
+  <h2>Layer</h2>
+  <div class="seg">
+    <button data-l="suhi" class="on">Heat island today</button>
+    <button data-l="hri">Heat risk 2030</button>
+    <button data-l="d2030">Change by 2030</button>
+    <button data-l="green">Effect of more trees</button>
+  </div>
+  <div class="legend" id="lg"></div>
+  <div class="ticks" id="lgT"></div>
+  <div class="ticks"><span id="lgL"></span></div>
+  <div class="row" style="margin-top:8px"><span class="kpi">Opacity</span>
+    <input type="range" id="op" min="20" max="100" value="90" style="flex:1"></div>
+
+  <h2>Highest heat risk in 2030</h2>
+  <table><thead><tr><th>City</th><th>Hot days<br>now&rarr;2030</th><th>SUHI K</th><th>Risk 2030</th></tr></thead>
+    <tbody id="tbl"></tbody></table>
+
+  <div class="note">
+    <b>Heat island</b>: Landsat land-surface temperature (about 10:30 local time) minus a cropland/grassland reference outside the city, corrected for elevation; summer mean 2013&ndash;2025. It is surface, not air, temperature. <b>Heat risk</b>: hazard (heat island + city hot days) &times; exposure (residents) &times; sensitivity (share aged 65+), population and age held at 2022. <b>2030</b>: hot days 2026&ndash;2035 from 10 bias-corrected CMIP6 models (NEX-GDDP), SSP2-4.5; land cover extended from the 2019&ndash;2023 trend. <b>More trees</b>: +10 percentage points of canopy on the hottest fifth of each city's populated cells.<br><br>
+    Model skill in cities it never saw: <span id="sk"></span>.<br><br>
+    Data: Landsat 8/9 (USGS), ESA WorldCover, Esri/IO LULC, Copernicus DEM, GHSL (JRC), DWD CDC, NEX-GDDP-CMIP6 (NASA), Zensus 2022 (Destatis), VG250 (BKG). &middot;
+    <a href="https://github.com/ayouboihi/urban-heat-2030">Code &amp; paper</a> &middot; Ayoub Oihi
+  </div>
+</div>
+<div id="map"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const map = L.map("map", { zoomSnap: 0.25, maxZoom: 15 }).fitBounds([[47.2, 5.8], [55.1, 15.1]]);
+L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+  { maxZoom: 16, attribution: "Tiles &copy; Esri" }).addTo(map);
+map.createPane("ovl"); map.getPane("ovl").style.zIndex = 350; map.getPane("ovl").style.imageRendering = "pixelated";
+
+const $ = id => document.getElementById(id);
+const fmt = v => v.toLocaleString("en-US", { maximumFractionDigits: 0 });
+const mio = v => (v / 1e6).toFixed(1) + " M";
+let M, layer = "suhi", cur = null, overlay = null, dots = {};
+
+function riskColor(v) {
+  const L_ = M.layers.hri; let i = 0; while (i < L_.breaks.length && v >= L_.breaks[i]) i++;
+  return L_.colors[Math.min(i, L_.colors.length - 1)];
+}
+
+fetch("data/meta.json").then(r => r.json()).then(m => {
+  M = m;
+  const T = m.totals;
+  $("nat").innerHTML = `<div class="kpi">People in cells with a heat island &gt; 5&nbsp;K<b>${mio(T.p5_20)}</b><i>of ${mio(T.pop)} residents</i></div>
+    <div class="kpi">2030, trend &rarr; with more trees<b>${mio(T.p5_30)} &rarr; ${mio(T.p5_30g)}</b><i>${fmt(T.green_ha)} ha of new canopy</i></div>`;
+  $("sk").textContent = `R² ${m.skill.ens.r2} (RMSE ${m.skill.ens.rmse} K) for the XGBoost + U-Net mean`;
+  const byName = [...m.cities].sort((a, b) => a.name.localeCompare(b.name, "de"));
+  $("city").innerHTML = `<option value="">Germany (all cities)</option>` + byName.map(c => `<option value="${c.ags}">${c.name}</option>`).join("");
+  m.cities.forEach(c => {
+    const d = L.circleMarker([c.lat, c.lon], { radius: 3 + Math.sqrt(c.pop / 1e5) * 2.2, color: "#0f1115", weight: 1,
+      fillColor: riskColor(c.hri245), fillOpacity: .95 }).addTo(map);
+    d.bindTooltip(`<b>${c.name}</b><br>heat island ${c.suhi} K · hot days ${c.hot} → ${c.hot245}`);
+    d.on("click", () => select(c.ags));
+    dots[c.ags] = d;
+  });
+  $("tbl").innerHTML = m.cities.slice(0, 20).map(c =>
+    `<tr data-a="${c.ags}"><td>${c.name}</td><td>${c.hot.toFixed(0)}&rarr;${c.hot245.toFixed(0)}</td><td>${c.suhi.toFixed(1)}</td><td>${(100 * c.hri245).toFixed(1)}</td></tr>`).join("");
+  document.querySelectorAll("#tbl tr").forEach(tr => tr.onclick = () => select(tr.dataset.a));
+  drawLegend(); select("");
+});
+
+function drawLegend() {
+  const L_ = M.layers[layer];
+  $("lg").innerHTML = L_.colors.map(c => `<span style="background:${c}"></span>`).join("");
+  $("lgT").innerHTML = (layer === "hri" ? ["lower", "higher (top 2 % of cells)"] : L_.breaks.filter((_, i) => i % 2 === 1).map(String))
+    .map(s => `<span>${s}</span>`).join("");
+  $("lgL").textContent = L_.label;
+}
+
+function select(ags) {
+  cur = M.cities.find(c => c.ags === ags) || null;
+  $("city").value = ags;
+  document.querySelectorAll("#tbl tr").forEach(tr => tr.classList.toggle("hl", tr.dataset.a === ags));
+  if (overlay) { map.removeLayer(overlay); overlay = null; }
+  Object.values(dots).forEach(d => d.setStyle({ opacity: cur ? .25 : 1, fillOpacity: cur ? .25 : .95 }));
+  if (!cur) { $("cityKpi").innerHTML = `<div class="kpi" style="grid-column:1/3">Click a circle (size = population, colour = heat risk 2030) or pick a city to see its 100&nbsp;m maps.</div>`;
+    map.flyToBounds([[47.2, 5.8], [55.1, 15.1]], { duration: .6 }); return; }
+  const c = cur, sign = v => (v >= 0 ? "+" : "") + v.toFixed(2);
+  $("cityKpi").innerHTML = `
+    <div class="kpi">Heat island (pop.-weighted)<b>${c.suhi.toFixed(1)} K</b></div>
+    <div class="kpi">Hot days per year<b>${c.hot.toFixed(0)} &rarr; ${c.hot245.toFixed(0)}</b><i>SSP5-8.5: ${c.hot585.toFixed(0)}</i></div>
+    <div class="kpi">Change by 2030, land cover<b>${sign(c.d_lu)} K</b><i>with more trees: ${sign(c.d_green)} K</i></div>
+    <div class="kpi">People with heat island &gt; 5&nbsp;K<b>${fmt(c.p5_20)}</b><i>2030: ${fmt(c.p5_30)} · trees: ${fmt(c.p5_30g)}</i></div>
+    <div class="kpi">Heat-risk index<b>${(100 * c.hri20).toFixed(1)} &rarr; ${(100 * c.hri245).toFixed(1)}</b><i>rank ${M.cities.indexOf(c) + 1} of 78</i></div>
+    <div class="kpi">Model check<b>R² ${c.r2.toFixed(2)}</b><i>vs DWD air UHI ρ ${c.rho_dwd.toFixed(2)}</i></div>`;
+  showLayer(); map.flyToBounds(c.bounds, { duration: .6 });
+}
+
+function showLayer() {
+  if (!cur) return;
+  const url = `layers/${layer}_${cur.ags}.png`;
+  if (overlay) overlay.setUrl(url);
+  else overlay = L.imageOverlay(url, cur.bounds, { pane: "ovl", opacity: $("op").value / 100 }).addTo(map);
+}
+
+document.querySelectorAll(".seg button").forEach(b => b.onclick = () => {
+  layer = b.dataset.l; document.querySelectorAll(".seg button").forEach(x => x.classList.toggle("on", x === b));
+  drawLegend(); showLayer();
+});
+$("city").onchange = e => select(e.target.value);
+$("op").oninput = () => overlay && overlay.setOpacity($("op").value / 100);
+</script>
+</body>
+</html>
