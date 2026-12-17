@@ -66,6 +66,7 @@ The steps are in `run_all.sh` (`scripts/00`–`14`). Landsat, land cover, DEM an
 - **Surface, not air, temperature, and daytime only** (Landsat ≈ 10:30 local time). Night-time heat is not observed.
 - **Between-city effects are cross-sectional.** The hot-days effect on SUHI is learned across cities and is used for 2030 only as a sensitivity test.
 - **Simple scenarios.** Land cover is a trend extrapolation, the canopy scenario is a what-if, and population and age are held at 2022.
+- **Uncertain size of the 2030 change.** The ten CMIP6 models range from −5 % to +31 % change in heat risk for the median city; the highest-risk group (Mannheim, Ludwigshafen, Karlsruhe, Jena, Halle, Nürnberg) is the same under all ten. The ranking holds for SUHI weights 0–0.7 but changes if hot days or the age term are dropped (`scripts/11b_robustness.py`, `outputs/fig6_robustness.png`).
 - **Zensus perturbation.** Small 100 m counts are noisy; city totals are not affected.
 
 ## Author

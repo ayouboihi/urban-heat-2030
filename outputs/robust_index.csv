@@ -1,0 +1,8 @@
+variant,spearman,top10_overlap,top5
+SUHI weight 0.0 (hot days only),0.971,8,"Mannheim, Ludwigshafen am Rhein, Karlsruhe, Jena, Dresden"
+SUHI weight 0.3,0.989,9,"Mannheim, Ludwigshafen am Rhein, Karlsruhe, Jena, Dresden"
+SUHI weight 0.5 (main),1.000,10,"Mannheim, Ludwigshafen am Rhein, Jena, Karlsruhe, Halle (Saale)"
+SUHI weight 0.7,0.903,9,"Mannheim, Halle (Saale), Jena, Magdeburg, Ludwigshafen am Rhein"
+SUHI weight 1.0 (SUHI only),-0.057,2,"Rostock, Halle (Saale), Chemnitz, Magdeburg, Braunschweig"
+no age term,0.914,5,"Mannheim, Offenbach am Main, Ludwigshafen am Rhein, Frankfurt am Main, Karlsruhe"
+linear population exposure,0.913,6,"Mannheim, Berlin, Nürnberg, Jena, Ludwigshafen am Rhein"

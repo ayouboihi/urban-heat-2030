@@ -136,7 +136,35 @@ def fig_cities_2030():
     fig.savefig(C.OUT / "fig5_cities_2030.png"); plt.close(fig)
 
 
+def fig_robustness():
+    order = pd.read_csv(C.OUT / "city_2030.csv", dtype={"ags": str}).head(25).ags
+    rc = pd.read_csv(C.OUT / "robust_climate.csv", dtype={"ags": str})
+    rc = rc[rc.scenario == "ssp245"].set_index("ags").loc[order].iloc[::-1]
+    ri = pd.read_csv(C.OUT / "robust_index.csv").iloc[::-1]
+    fig, axs = plt.subplots(1, 2, figsize=(10, 7), gridspec_kw=dict(width_ratios=[1.1, 1], wspace=.9))
+    ax = axs[0]; yy = np.arange(len(rc))
+    ax.axvline(0, color=AXIS, lw=1)
+    ax.hlines(yy, rc.dhri_pct_p10, rc.dhri_pct_p90, color=SLOT[0], alpha=.35, lw=4, capstyle="round")
+    ax.scatter(rc.dhri_pct_p50, yy, color=SLOT[0], s=26, zorder=3, edgecolor="white", lw=.8)
+    for y, (s, x) in enumerate(zip(rc.top10_share, rc.dhri_pct_p90)):
+        ax.text(x + 1, y, f"{s * 10:.0f}/10", va="center", fontsize=7, color=INK2)
+    ax.set_yticks(yy, rc.city, fontsize=8); ax.set_xlabel("Change in heat risk 2020 → 2030, SSP2-4.5 (%)")
+    ax.grid(axis="x", color=GRID, lw=.6); ax.set_axisbelow(True)
+    ax.set_title("Climate-model uncertainty\n(dot: median of 10 CMIP6 models, bar: p10–p90;\nlabel: models that place the city in the top 10)",
+                 loc="left", fontsize=9)
+    ax = axs[1]; y2 = np.arange(len(ri))
+    main = ri.variant.str.contains("main")
+    ax.barh(y2, ri.spearman, color=np.where(main, INK2, SLOT[1]), height=.55)
+    for y, (r, o) in enumerate(zip(ri.spearman, ri.top10_overlap)):
+        ax.text(max(r, 0) + .02, y, f"ρ {r:.2f} · top 10: {o}/10", va="center", fontsize=7.5, color=INK)
+    ax.axvline(0, color=AXIS, lw=1)
+    ax.set_yticks(y2, ri.variant, fontsize=8); ax.set_xlim(-.1, 1.45); ax.set_xticks([0, .25, .5, .75, 1])
+    ax.set_xlabel("Spearman rank correlation with the main index (78 cities)")
+    ax.set_title("Index-design sensitivity\n(city ranking 2030, SSP2-4.5)", loc="left", fontsize=9)
+    fig.savefig(C.OUT / "fig6_robustness.png"); plt.close(fig)
+
+
 if __name__ == "__main__":
-    which = sys.argv[1:] or ["suhi", "cv", "validation", "change", "cities_2030"]
+    which = sys.argv[1:] or ["suhi", "cv", "validation", "change", "cities_2030", "robustness"]
     for w in which:
         globals()[f"fig_{w}"](); print("ok", w)

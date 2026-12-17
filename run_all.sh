@@ -18,6 +18,7 @@ FINAL=1 ENV=torchenv ./run.sh scripts/09_unet.py     # U-Net on all cities (for 
 ./run.sh scripts/10b_cmip6_deltas.py                 # per-city 2030 change in hot days
 ENV=torchenv ./run.sh scripts/11a_unet_scenario.py   # U-Net predictions for the 2030 states
 ./run.sh scripts/11_scenario.py                      # SUHI 2030, canopy scenario, heat-risk index
+./run.sh scripts/11b_robustness.py                    # climate-model uncertainty, index sensitivity
 ./run.sh scripts/12_validate_uhimap.py               # check against DWD UHI-MAP
 ./run.sh scripts/13_figures.py                       # paper figures
 ./run.sh scripts/14_web_map.py                       # docs/ layers for the web map
